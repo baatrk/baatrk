@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Felbontás arány kalkulátor</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      max-width: 760px;
+      margin: 32px auto;
+      padding: 0 16px;
+      line-height: 1.4;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    input {
+      width: 120px;
+      padding: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 8px 14px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #result {
+      margin-top: 16px;
+      border: 1px solid #8884;
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    ul {
+      margin-top: 8px;
+      padding-left: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Felbontás arány kalkulátor</h1>
+  <p>Írd be a szélességet és magasságot, és kapsz más felbontásokat ugyanazzal az aránnyal.</p>
+
+  <div class="row">
+    <label>
+      Szélesség
+      <input id="widthInput" type="number" min="1" placeholder="pl. 1920" />
+    </label>
+    <label>
+      Magasság
+      <input id="heightInput" type="number" min="1" placeholder="pl. 1080" />
+    </label>
+    <button id="calcBtn" type="button">Számolás</button>
+  </div>
+
+  <div id="result">Még nincs számolás.</div>
+
+  <script>
+    const widthInput = document.getElementById('widthInput');
+    const heightInput = document.getElementById('heightInput');
+    const calcBtn = document.getElementById('calcBtn');
+    const result = document.getElementById('result');
+
+    function gcd(a, b) {
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return Math.abs(a);
+    }
+
+    function calcResolutions() {
+      const w = Number(widthInput.value);
+      const h = Number(heightInput.value);
+
+      if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
+        result.innerHTML = '<strong>Hiba:</strong> adj meg két pozitív egész számot.';
+        return;
+      }
+
+      const d = gcd(w, h);
+      const rw = w / d;
+      const rh = h / d;
+
+      const multipliers = [
+        0.25, 0.5, 0.75,
+        1, 1.25, 1.5, 2,
+        2.5, 3, 4, 5
+      ];
+
+      const generated = multipliers
+        .map((m) => ({
+          width: Math.round(w * m),
+          height: Math.round(h * m),
+          m
+        }))
+        .filter((r) => r.width > 0 && r.height > 0)
+        .filter((r, i, arr) =>
+          arr.findIndex((x) => x.width === r.width && x.height === r.height) === i
+        )
+        .sort((a, b) => a.width - b.width);
+
+      const listItems = generated
+        .map((r) => `<li>${r.width} × ${r.height}</li>`)
+        .join('');
+
+      result.innerHTML = `
+        <div><strong>Egyszerűsített arány:</strong> ${rw}:${rh}</div>
+        <div><strong>Egyéb felbontások ugyanilyen aránnyal:</strong></div>
+        <ul>${listItems}</ul>
+      `;
+    }
+
+    calcBtn.addEventListener('click', calcResolutions);
+
+    [widthInput, heightInput].forEach((el) => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') calcResolutions();
+      });
+    });
+  </script>
+</body>
+</html>
